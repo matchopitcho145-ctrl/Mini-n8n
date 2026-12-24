@@ -43,11 +43,11 @@ body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--
 .node.error{border-color:var(--danger);box-shadow:0 0 12px rgba(255,92,108,.5);}
 .node-header{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);font-size:.82rem;font-weight:600;}
 .node-body{padding:8px 10px;font-size:.75rem;color:var(--muted);word-break:break-all;}
-.node-port{position:absolute;width:16px;height:16px;background:var(--accent);border:2px solid var(--bg);border-radius:50%;cursor:crosshair;touch-action:none;}
-.node-port.input{left:-8px;top:50%;transform:translateY(-50%);}
-.node-port.output{right:-8px;top:50%;transform:translateY(-50%);}
-.node-port.condition-true{right:-8px;top:30%;transform:translateY(-50%);background:var(--success);}
-.node-port.condition-false{right:-8px;top:70%;transform:translateY(-50%);background:var(--danger);}
+.node-port{position:absolute;width:24px;height:24px;background:var(--accent);border:2px solid var(--bg);border-radius:50%;cursor:crosshair;touch-action:none;}
+.node-port.input{left:-12px;top:50%;transform:translateY(-50%);}
+.node-port.output{right:-12px;top:50%;transform:translateY(-50%);}
+.node-port.condition-true{right:-12px;top:30%;transform:translateY(-50%);background:var(--success);}
+.node-port.condition-false{right:-12px;top:70%;transform:translateY(-50%);background:var(--danger);}
 .settings-panel{width:260px;background:var(--surface);border-right:1px solid var(--border);padding:12px;overflow-y:auto;transition:transform .25s;}
 .settings-panel.hidden{display:none;}
 .settings-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
@@ -92,7 +92,7 @@ body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--
         <button class="palette-item" data-type="condition"><span class="node-icon condition">❓</span> Condition (IF)</button>
         <button class="palette-item" data-type="output"><span class="node-icon output">📤</span> Output</button>
       </div>
-      <div class="sidebar-hint"><p>اضغط على عقدة في الشريط الجانبي لإضافتها. اسحب العقدة لنقلها. اسحب من نقطة المخرج (■) إلى نقطة المدخل (■) للربط بين العقد.</p></div>
+      <div class="sidebar-hint"><p>اضغط على عقدة في الشريط الجانبي لإضافتها. اسحب العقدة لنقلها. ابدأ السحب من نقطة المخرج (■) وارفع إصبعك فوق العقدة الهدف للربط.</p></div>
     </aside>
     <section class="canvas-wrapper">
       <div id="canvas" class="canvas">
@@ -133,12 +133,29 @@ save(){try{localStorage.setItem('mini-n8n-workflow',JSON.stringify(this.toJSON()
 clear(){this.nodes=[];this.connections=[];this.layer.innerHTML='';if(this.svg)while(this.svg.firstChild)this.svg.removeChild(this.svg.firstChild);this.save();Executor.clearLog();Executor.log('🧹 تم مسح اللوحة','info');}
 };
 function renderNode(node){const def=NODE_TYPES[node.type]||NODE_TYPES.trigger;const el=document.createElement('div');el.className='node';el.id=node.id;el.style.left=(node.x||0)+'px';el.style.top=(node.y||0)+'px';el.dataset.type=node.type;let ports='';if(def.ports.input)ports+='<div class="node-port input" data-port="input"></div>';if(node.type==='condition'){ports+='<div class="node-port condition-true" data-port="true" title="True"></div>';ports+='<div class="node-port condition-false" data-port="false" title="False"></div>';}else if(def.ports.output){ports+='<div class="node-port output" data-port="output"></div>';}el.innerHTML=`<div class="node-header"><span class="node-icon ${def.color}">${def.icon}</span><span class="node-title">${esc(node.data.label||def.label)}</span></div><div class="node-body">${esc(bodyText(node))}</div>${ports}`;return el;}
-let dragState=null,linkState=null;
+let dragState=null,linkState=null,lastPointer={x:0,y:0};
 function startDrag(e,node){e.preventDefault();const el=document.getElementById(node.id);if(!el)return;const rect=el.getBoundingClientRect();dragState={node:node,el:el,offsetX:e.clientX-rect.left,offsetY:e.clientY-rect.top};try{el.setPointerCapture(e.pointerId);}catch(_){}el.style.zIndex=5;}
 function startLink(e,fromId,port){e.preventDefault();e.stopPropagation();linkState={from:fromId,port:port};}
 function attachNodeEvents(el,node){el.addEventListener('pointerdown',e=>{if(e.target.classList.contains('node-port')){startLink(e,node.id,e.target.dataset.port);return;}startDrag(e,node);},{passive:false});el.addEventListener('click',e=>{if(e.target.classList.contains('node-port'))return;e.stopPropagation();Canvas.select(node.id);});}
-document.addEventListener('pointermove',e=>{if(!dragState)return;const canvas=document.getElementById('canvas');if(!canvas)return;const rect=canvas.getBoundingClientRect();dragState.node.x=Math.max(0,e.clientX-rect.left+canvas.scrollLeft-dragState.offsetX);dragState.node.y=Math.max(0,e.clientY-rect.top+canvas.scrollTop-dragState.offsetY);dragState.el.style.left=dragState.node.x+'px';dragState.el.style.top=dragState.node.y+'px';Canvas.draw();});
-document.addEventListener('pointerup',e=>{if(dragState){try{dragState.el.releasePointerCapture(e.pointerId);}catch(_){}dragState.el.style.zIndex='';Canvas.save();dragState=null;}if(linkState){const t=e.target;if(t&&t.classList&&t.classList.contains('node-port')&&t.classList.contains('input')){const toEl=t.closest('.node');if(toEl&&toEl.id!==linkState.from){const exists=Canvas.connections.some(c=>c.from===linkState.from&&c.to===toEl.id);if(!exists){Canvas.connections.push({from:linkState.from,to:toEl.id,fromPort:linkState.port,toPort:'input'});Canvas.draw();Canvas.save();}}}linkState=null;}});
+document.addEventListener('pointermove',e=>{lastPointer={x:e.clientX,y:e.clientY};if(!dragState)return;const canvas=document.getElementById('canvas');if(!canvas)return;const rect=canvas.getBoundingClientRect();dragState.node.x=Math.max(0,e.clientX-rect.left+canvas.scrollLeft-dragState.offsetX);dragState.node.y=Math.max(0,e.clientY-rect.top+canvas.scrollTop-dragState.offsetY);dragState.el.style.left=dragState.node.x+'px';dragState.el.style.top=dragState.node.y+'px';Canvas.draw();});
+document.addEventListener('pointerup',e=>{
+  const px = (e && (e.clientX||e.clientX===0)) ? e.clientX : lastPointer.x;
+  const py = (e && (e.clientY||e.clientY===0)) ? e.clientY : lastPointer.y;
+  if(dragState){try{dragState.el.releasePointerCapture(e.pointerId);}catch(_){}dragState.el.style.zIndex='';Canvas.save();dragState=null;}
+  if(linkState){
+    let targetEl = null;
+    try { targetEl = document.elementFromPoint(px, py); } catch(_){}
+    const toNodeEl = targetEl ? targetEl.closest('.node') : null;
+    if(toNodeEl && toNodeEl.id !== linkState.from){
+      const toNode = Canvas.getNode(toNodeEl.id);
+      if(toNode && NODE_TYPES[toNode.type] && NODE_TYPES[toNode.type].ports && NODE_TYPES[toNode.type].ports.input){
+        const exists = Canvas.connections.some(c=>c.from===linkState.from && c.to===toNodeEl.id);
+        if(!exists){ Canvas.connections.push({from:linkState.from,to:toNodeEl.id,fromPort:linkState.port,toPort:'input'}); Canvas.draw(); Canvas.save(); }
+      }
+    }
+    linkState=null;
+  }
+});
 document.addEventListener('pointercancel',()=>{dragState=null;linkState=null;});
 const Drag={init(){document.querySelectorAll('.palette-item').forEach(item=>{item.addEventListener('click',()=>{const canvas=document.getElementById('canvas');const x=canvas?(canvas.scrollLeft+canvas.clientWidth/2-85):100;const y=canvas?(canvas.scrollTop+canvas.clientHeight/2-40):100;const node=createNode(item.dataset.type,Math.max(0,x),Math.max(0,y));Canvas.addNode(node);const sidebar=document.getElementById('sidebar');if(sidebar&&window.innerWidth<=768)sidebar.classList.remove('open');});});}};
 const Executor={log(msg,type='info'){const out=document.getElementById('log-output');if(!out)return;const line=document.createElement('div');line.className='log-line '+type;line.textContent=msg;out.appendChild(line);out.scrollTop=out.scrollHeight;},clearLog(){const out=document.getElementById('log-output');if(out)out.innerHTML='';},
@@ -146,26 +163,4 @@ async run(){Canvas.clearStatus();this.clearLog();this.log('▶ بدء تنفيذ
 async exec(id,ctx){const node=Canvas.getNode(id);if(!node)throw new Error('عقدة غير موجودة: '+id);Canvas.setStatus(id,'running');this.log(`[${node.data.label||node.type}] جاري التنفيذ...`,'running');await new Promise(r=>setTimeout(r,350));if(node.type==='trigger'){ctx.data={startedAt:new Date().toISOString()};}else if(node.type==='http'){const url=node.data.url;if(!url)throw new Error('رابط URL مفقود');try{const res=await fetch(url,{method:node.data.method||'GET'});const text=await res.text();let parsed;try{parsed=JSON.parse(text);}catch(_){parsed=text;}ctx.data={status:res.status,body:parsed};if(!res.ok)throw new Error('رمز HTTP: '+res.status);}catch(e){throw new Error('فشل HTTP: '+e.message);}}else if(node.type==='condition'){let result=false;try{const fn=new Function('data','return '+(node.data.condition||'false'));result=!!fn(ctx.data);}catch(e){throw new Error('شرط غير صالح: '+e.message);}ctx.vars.lastCondition=result;const branchPort=result?'true':'false';const nextConn=Canvas.connections.find(c=>c.from===id&&c.fromPort===branchPort);if(!nextConn){this.log(`→ الشرط ${result?'صحيح':'خاطئ'}، لا يوجد مسار تالي لهذا الفرع`,'info');Canvas.setStatus(id,'success');return;}Canvas.setStatus(id,'success');await this.exec(nextConn.to,ctx);return;}else if(node.type==='output'){this.log('📤 النتيجة: '+JSON.stringify(ctx.data),'success');}Canvas.setStatus(id,'success');if(node.type!=='condition'){const next=Canvas.connections.find(c=>c.from===id);if(next)await this.exec(next.to,ctx);}},
 delay(ms){return new Promise(r=>setTimeout(r,ms));}};
 const IO={exportJSON(){try{const blob=new Blob([JSON.stringify(Canvas.toJSON(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='workflow.json';a.click();URL.revokeObjectURL(url);Executor.log('💾 تم تصدير Workflow','success');}catch(e){Executor.log('❌ فشل التصدير: '+e.message,'error');}},importJSON(file){const r=new FileReader();r.onload=e=>{try{Canvas.fromJSON(JSON.parse(e.target.result));Executor.log('📂 تم استيراد Workflow','success');}catch(err){Executor.log('❌ فشل الاستيراد: '+err.message,'error');}};r.onerror=()=>Executor.log('❌ خطأ في قراءة الملف','error');r.readAsText(file);}};
-const SettingsPanel={show(id){const node=Canvas.getNode(id);if(!node)return;const panel=document.getElementById('settings-panel');panel.classList.remove('hidden');panel.classList.add('open');const content=document.getElementById('settings-content');content.innerHTML=this.render(node);this.bind(node);},hide(){const p=document.getElementById('settings-panel');p.classList.add('hidden');p.classList.remove('open');},
-render(node){const t=node.type;let h=`<label>العنوان (Label)</label><input type="text" id="f-label" value="${esc(node.data.label||'')}" />`;if(t==='http'){h+=`<label>الطريقة (Method)</label><select id="f-method"><option value="GET" ${node.data.method==='GET'?'selected':''}>GET</option><option value="POST" ${node.data.method==='POST'?'selected':''}>POST</option></select><label>الرابط (URL)</label><input type="text" id="f-url" value="${esc(node.data.url||'')}" />`;}else if(t==='condition'){h+=`<label>الشرط (JavaScript)</label><textarea id="f-cond">${esc(node.data.condition||'')}</textarea><small style="color:var(--muted)">مثال: data.status === 200</small>`;}h+=`<button id="f-delete" class="btn btn-danger" style="width:100%;margin-top:12px;">حذف العقدة</button>`;return h;},
-bind(node){const apply=()=>{node.data.label=document.getElementById('f-label').value;if(node.type==='http'){node.data.method=document.getElementById('f-method').value;node.data.url=document.getElementById('f-url').value;}else if(node.type==='condition'){node.data.condition=document.getElementById('f-cond').value;}const el=document.getElementById(node.id);if(el){const title=el.querySelector('.node-title');if(title)title.textContent=node.data.label||NODE_TYPES[node.type].label;const body=el.querySelector('.node-body');if(body)body.textContent=bodyText(node);}Canvas.draw();Canvas.save();};const content=document.getElementById('settings-content');content.querySelectorAll('input,select,textarea').forEach(el=>{el.addEventListener('input',apply);el.addEventListener('change',apply);});const del=content.querySelector('#f-delete');if(del){del.addEventListener('click',()=>{Canvas.removeNode(node.id);SettingsPanel.hide();});}}};
-document.addEventListener('DOMContentLoaded',()=>{
-window.addEventListener('error',e=>{const out=document.getElementById('log-output');if(!out)return;const line=document.createElement('div');line.className='log-line error';line.textContent='❌ خطأ: '+(e.message||'خطأ غير معروف')+' (سطر '+(e.lineno||'?')+')';out.appendChild(line);out.scrollTop=out.scrollHeight;});
-Canvas.init();Drag.init();
-const sidebar=document.getElementById('sidebar');
-document.getElementById('sidebar-toggle').addEventListener('click',()=>sidebar.classList.toggle('open'));
-document.getElementById('run-btn').addEventListener('click',()=>Executor.run());
-document.getElementById('clear-btn').addEventListener('click',()=>Canvas.clear());
-document.getElementById('export-btn').addEventListener('click',()=>IO.exportJSON());
-const importBtn=document.getElementById('import-btn');const importFile=document.getElementById('import-file');
-if(importBtn)importBtn.addEventListener('click',()=>importFile.click());
-if(importFile)importFile.addEventListener('change',e=>{const f=e.target.files[0];if(f)IO.importJSON(f);e.target.value='';});
-document.getElementById('log-clear').addEventListener('click',()=>Executor.clearLog());
-document.getElementById('settings-close').addEventListener('click',()=>Canvas.clearSel());
-document.getElementById('canvas').addEventListener('click',e=>{if(e.target.id==='canvas'||e.target.classList.contains('nodes-layer')||e.target.id==='connections')Canvas.clearSel();});
-const canvas=document.getElementById('canvas');if(canvas)canvas.addEventListener('scroll',()=>Canvas.draw());
-window.addEventListener('resize',()=>Canvas.draw());
-});
-</script>
-</body>
-</html>
+const SettingsPanel={show(id){const node=Canvas.getNode(id);if(!node)return;const panel=document.getElementById('settings-panel');panel.classList.remove('hidden');panel.classList.add('open');const content=document.getElementById('settings-content');content.innerHTML=this.render(node);this.bind(no
