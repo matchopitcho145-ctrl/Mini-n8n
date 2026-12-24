@@ -3,75 +3,253 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Mini-n8n</title>
+<title>Mini-n8n — Visual Workflow Builder</title>
 <style>
 :root{
-  --bg:#0f1115;--surface:#1a1d24;--surface-2:#232730;--border:#2e323c;
-  --text:#e6e8ec;--muted:#9aa0a6;--accent:#6c8cff;--accent-soft:#2a3358;
-  --success:#3dd68c;--warning:#f5b942;--danger:#ff5c6c;
-  --trigger:#a78bfa;--http:#60a5fa;--condition:#fbbf24;--output:#34d399;
+  --bg:#0f1115;
+  --surface:#1a1d24;
+  --surface-2:#232730;
+  --border:#2e323c;
+  --text:#e6e8ec;
+  --muted:#9aa0a6;
+  --accent:#6c8cff;
+  --accent-soft:#2a3358;
+  --success:#3dd68c;
+  --warning:#f5b942;
+  --danger:#ff5c6c;
+  --trigger:#a78bfa;
+  --http:#60a5fa;
+  --condition:#fbbf24;
+  --output:#34d399;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body{height:100%;}
-body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);overflow:hidden;touch-action:none;}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  overflow:hidden;
+}
 .app{display:flex;flex-direction:column;height:100vh;height:100dvh;}
-.toolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.toolbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  padding:8px 12px;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  flex-wrap:wrap;
+}
 .toolbar-left,.toolbar-center,.toolbar-right{display:flex;align-items:center;gap:6px;}
 .app-title{font-size:1rem;font-weight:700;color:var(--accent);}
-.btn{border:none;border-radius:8px;padding:7px 12px;font-size:.85rem;cursor:pointer;transition:transform .1s;}
+.btn{
+  border:none;
+  border-radius:8px;
+  padding:7px 12px;
+  font-size:.85rem;
+  cursor:pointer;
+  transition:transform .1s;
+}
 .btn:active{transform:scale(.97);}
 .btn-run{background:var(--success);color:#0b1a12;font-weight:700;}
 .btn-secondary{background:var(--surface-2);color:var(--text);border:1px solid var(--border);}
 .btn-danger{background:var(--danger);color:#fff;}
-.icon-btn{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:1rem;}
+.icon-btn{
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  color:var(--text);
+  border-radius:8px;
+  padding:6px 10px;
+  cursor:pointer;
+  font-size:1rem;
+}
 .icon-btn.small{padding:4px 8px;font-size:.8rem;}
 .main{display:flex;flex:1;overflow:hidden;position:relative;}
-.sidebar{width:200px;background:var(--surface);border-left:1px solid var(--border);padding:12px;overflow-y:auto;transition:transform .25s;}
+.sidebar{
+  width:200px;
+  background:var(--surface);
+  border-left:1px solid var(--border);
+  padding:12px;
+  overflow-y:auto;
+  transition:transform .25s;
+}
 .sidebar-title{font-size:.95rem;margin-bottom:10px;color:var(--muted);}
 .node-palette{display:flex;flex-direction:column;gap:8px;}
-.palette-item{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);cursor:pointer;font-size:.85rem;text-align:right;user-select:none;}
+.palette-item{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:10px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:var(--surface-2);
+  color:var(--text);
+  cursor:pointer;
+  font-size:.85rem;
+  text-align:right;
+  user-select:none;
+}
 .palette-item:active{transform:scale(.98);}
-.node-icon{width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;font-size:.95rem;}
+.node-icon{
+  width:26px;height:26px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:6px;
+  font-size:.95rem;
+}
 .node-icon.trigger{background:rgba(167,139,250,.2);}
 .node-icon.http{background:rgba(96,165,250,.2);}
 .node-icon.condition{background:rgba(251,191,36,.2);}
 .node-icon.output{background:rgba(52,211,153,.2);}
-.sidebar-hint{margin-top:12px;font-size:.75rem;color:var(--muted);line-height:1.5;}
-.canvas-wrapper{flex:1;position:relative;overflow:hidden;background:radial-gradient(circle at 1px 1px,var(--border) 1px,transparent 0);background-size:24px 24px;}
-.canvas{position:relative;width:100%;height:100%;overflow:auto;direction:ltr;}
-.connections-layer{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1;}
-.nodes-layer{position:relative;min-width:100%;min-height:100%;z-index:2;direction:ltr;}
-.node{position:absolute;width:170px;background:var(--surface);border:2px solid var(--border);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:move;user-select:none;touch-action:none;transition:border-color .2s,box-shadow .2s;}
+.sidebar-hint{
+  margin-top:12px;
+  font-size:.75rem;
+  color:var(--muted);
+  line-height:1.5;
+}
+.canvas-wrapper{
+  flex:1;
+  position:relative;
+  overflow:hidden;
+  background:radial-gradient(circle at 1px 1px,var(--border) 1px,transparent 0);
+  background-size:24px 24px;
+}
+.canvas{
+  position:relative;
+  width:100%;
+  height:100%;
+  overflow:auto;
+  direction:ltr;
+}
+.connections-layer{
+  position:absolute;
+  top:0;left:0;
+  width:100%;height:100%;
+  pointer-events:none;
+  z-index:1;
+}
+.nodes-layer{
+  position:relative;
+  min-width:100%;
+  min-height:100%;
+  z-index:2;
+  direction:ltr;
+}
+.node{
+  position:absolute;
+  width:170px;
+  background:var(--surface);
+  border:2px solid var(--border);
+  border-radius:12px;
+  box-shadow:0 4px 14px rgba(0,0,0,.4);
+  cursor:move;
+  user-select:none;
+  touch-action:none;
+  transition:border-color .2s,box-shadow .2s;
+}
 .node.selected{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
 .node.running{border-color:var(--warning);box-shadow:0 0 12px rgba(245,185,66,.5);}
 .node.success{border-color:var(--success);box-shadow:0 0 12px rgba(61,214,140,.5);}
 .node.error{border-color:var(--danger);box-shadow:0 0 12px rgba(255,92,108,.5);}
-.node-header{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);font-size:.82rem;font-weight:600;}
+.node-header{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 10px;
+  border-bottom:1px solid var(--border);
+  font-size:.82rem;
+  font-weight:600;
+}
 .node-body{padding:8px 10px;font-size:.75rem;color:var(--muted);word-break:break-all;}
-.node-port{position:absolute;width:16px;height:16px;background:var(--accent);border:2px solid var(--bg);border-radius:50%;cursor:crosshair;touch-action:none;}
+.node-port{
+  position:absolute;
+  width:16px;height:16px;
+  background:var(--accent);
+  border:2px solid var(--bg);
+  border-radius:50%;
+  cursor:crosshair;
+  touch-action:none;
+}
 .node-port.input{left:-8px;top:50%;transform:translateY(-50%);}
 .node-port.output{right:-8px;top:50%;transform:translateY(-50%);}
 .node-port.condition-true{right:-8px;top:30%;transform:translateY(-50%);background:var(--success);}
 .node-port.condition-false{right:-8px;top:70%;transform:translateY(-50%);background:var(--danger);}
-.settings-panel{width:260px;background:var(--surface);border-right:1px solid var(--border);padding:12px;overflow-y:auto;transition:transform .25s;}
+.settings-panel{
+  width:260px;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  padding:12px;
+  overflow-y:auto;
+  transition:transform .25s;
+}
 .settings-panel.hidden{display:none;}
-.settings-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
-.settings-content label{display:block;font-size:.82rem;color:var(--muted);margin-top:10px;margin-bottom:4px;}
-.settings-content input,.settings-content select,.settings-content textarea{width:100%;padding:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:.85rem;}
+.settings-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:10px;
+}
+.settings-content label{
+  display:block;
+  font-size:.82rem;
+  color:var(--muted);
+  margin-top:10px;
+  margin-bottom:4px;
+}
+.settings-content input,.settings-content select,.settings-content textarea{
+  width:100%;
+  padding:8px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  color:var(--text);
+  font-size:.85rem;
+}
 .settings-content textarea{min-height:60px;resize:vertical;}
-.log-panel{height:150px;background:var(--surface);border-top:1px solid var(--border);display:flex;flex-direction:column;}
-.log-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;border-bottom:1px solid var(--border);}
+.log-panel{
+  height:150px;
+  background:var(--surface);
+  border-top:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+}
+.log-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:6px 12px;
+  border-bottom:1px solid var(--border);
+}
 .log-header h3{font-size:.85rem;}
-.log-output{flex:1;overflow-y:auto;padding:8px 12px;font-family:Consolas,monospace;font-size:.78rem;line-height:1.5;}
+.log-output{
+  flex:1;
+  overflow-y:auto;
+  padding:8px 12px;
+  font-family:Consolas,monospace;
+  font-size:.78rem;
+  line-height:1.5;
+}
 .log-line{margin-bottom:4px;}
 .log-line.info{color:var(--muted);}
 .log-line.success{color:var(--success);}
 .log-line.error{color:var(--danger);}
 .log-line.running{color:var(--warning);}
 @media (max-width:768px){
-  .sidebar{position:absolute;top:0;right:0;bottom:0;z-index:10;transform:translateX(100%);}
+  .sidebar{
+    position:absolute;
+    top:0;right:0;bottom:0;
+    z-index:10;
+    transform:translateX(100%);
+  }
   .sidebar.open{transform:translateX(0);}
-  .settings-panel{position:absolute;top:0;left:0;bottom:0;z-index:10;transform:translateX(-100%);}
+  .settings-panel{
+    position:absolute;
+    top:0;left:0;bottom:0;
+    z-index:10;
+    transform:translateX(-100%);
+  }
   .settings-panel.open{transform:translateX(0);}
   .settings-panel.hidden{transform:translateX(-100%);}
 }
@@ -88,9 +266,9 @@ body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(
       <button id="run-btn" class="btn btn-run">▶ تشغيل</button>
     </div>
     <div class="toolbar-right">
-      <button id="clear-btn" class="btn btn-danger">مسح</button>
-      <button id="export-btn" class="btn btn-secondary">تصدير</button>
-      <button id="import-btn" class="btn btn-secondary">استيراد</button>
+      <button id="clear-btn" class="btn btn-danger">مسح اللوحة</button>
+      <button id="export-btn" class="btn btn-secondary">تصدير JSON</button>
+      <button id="import-btn" class="btn btn-secondary">استيراد JSON</button>
       <input type="file" id="import-file" accept="application/json" hidden />
     </div>
   </header>
@@ -103,7 +281,9 @@ body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(
         <button class="palette-item" data-type="condition"><span class="node-icon condition">❓</span> Condition (IF)</button>
         <button class="palette-item" data-type="output"><span class="node-icon output">📤</span> Output</button>
       </div>
-      <div class="sidebar-hint"><p>اضغط على عقدة لإضافتها للوحة. اسحب لنقلها. اسحب من منفذ المخرج (•) إلى منفذ المدخل (•) للربط.</p></div>
+      <div class="sidebar-hint">
+        <p>اضغط على عقدة في الشريط الجانبي لإضافتها. اسحب العقدة لنقلها. اسحب من نقطة المخرج (■) إلى نقطة المدخل (■) للربط بين العقد.</p>
+      </div>
     </aside>
     <section class="canvas-wrapper">
       <div id="canvas" class="canvas">
@@ -117,7 +297,7 @@ body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(
     </aside>
   </div>
   <footer class="log-panel">
-    <div class="log-header"><h3>Execution Log</h3><button id="log-clear" class="icon-btn small">مسح</button></div>
+    <div class="log-header"><h3>Execution Log</h3><button id="log-clear" class="icon-btn small">مسح السجل</button></div>
     <div id="log-output" class="log-output"></div>
   </footer>
 </div>
@@ -137,7 +317,13 @@ const DEFAULTS={
 };
 
 function createNode(type,x,y){
-  return {id:'n_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),type,x,y,data:{...DEFAULTS[type]}};
+  return {
+    id:'n_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),
+    type:type,
+    x:x,
+    y:y,
+    data:{...DEFAULTS[type]}
+  };
 }
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function bodyText(n){
@@ -148,198 +334,319 @@ function bodyText(n){
 }
 
 const Canvas={
-  nodes:[],connections:[],selected:null,svg:null,layer:null,
-  init(){this.svg=document.getElementById('connections');this.layer=document.getElementById('nodes-layer');this.load();this.draw();},
-  addNode(n){this.nodes.push(n);const el=renderNode(n);this.layer.appendChild(el);attachNodeEvents(el,n);this.draw();this.save();},
-  removeNode(id){this.nodes=this.nodes.filter(n=>n.id!==id);this.connections=this.connections.filter(c=>c.from!==id&&c.to!==id);const el=document.getElementById(id);if(el)el.remove();this.draw();this.save();},
+  nodes:[],
+  connections:[],
+  selected:null,
+  svg:null,
+  layer:null,
+  init(){
+    this.svg=document.getElementById('connections');
+    this.layer=document.getElementById('nodes-layer');
+    if(!this.svg||!this.layer) return;
+    this.load();
+    this.draw();
+  },
+  addNode(node){
+    this.nodes.push(node);
+    const el=renderNode(node);
+    this.layer.appendChild(el);
+    attachNodeEvents(el,node);
+    this.draw();
+    this.save();
+  },
+  removeNode(id){
+    this.nodes=this.nodes.filter(n=>n.id!==id);
+    this.connections=this.connections.filter(c=>c.from!==id&&c.to!==id);
+    const el=document.getElementById(id);
+    if(el) el.remove();
+    this.draw();
+    this.save();
+  },
   getNode(id){return this.nodes.find(n=>n.id===id);},
-  select(id){document.querySelectorAll('.node').forEach(n=>n.classList.remove('selected'));const el=document.getElementById(id);if(el)el.classList.add('selected');this.selected=id;SettingsPanel.show(id);},
-  clearSel(){document.querySelectorAll('.node').forEach(n=>n.classList.remove('selected'));this.selected=null;SettingsPanel.hide();},
-  setStatus(id,s){const el=document.getElementById(id);if(!el)return;el.classList.remove('running','success','error');if(s)el.classList.add(s);},
-  clearStatus(){document.querySelectorAll('.node').forEach(n=>n.classList.remove('running','success','error'));},
+  select(id){
+    document.querySelectorAll('.node').forEach(n=>n.classList.remove('selected'));
+    const el=document.getElementById(id);
+    if(el) el.classList.add('selected');
+    this.selected=id;
+    SettingsPanel.show(id);
+  },
+  clearSel(){
+    document.querySelectorAll('.node').forEach(n=>n.classList.remove('selected'));
+    this.selected=null;
+    SettingsPanel.hide();
+  },
+  setStatus(id,status){
+    const el=document.getElementById(id);
+    if(!el) return;
+    el.classList.remove('running','success','error');
+    if(status) el.classList.add(status);
+  },
+  clearStatus(){
+    document.querySelectorAll('.node').forEach(n=>n.classList.remove('running','success','error'));
+  },
   draw(){
-    while(this.svg.firstChild)this.svg.removeChild(this.svg.firstChild);
+    if(!this.svg) return;
+    while(this.svg.firstChild) this.svg.removeChild(this.svg.firstChild);
     const canvas=document.getElementById('canvas');
+    if(!canvas) return;
     const cRect=canvas.getBoundingClientRect();
-    const sl=canvas.scrollLeft,st=canvas.scrollTop;
+    const sl=canvas.scrollLeft;
+    const st=canvas.scrollTop;
     this.connections.forEach(c=>{
-      const f=document.getElementById(c.from),t=document.getElementById(c.to);
-      if(!f||!t)return;
-      const fr=f.getBoundingClientRect(),tr=t.getBoundingClientRect();
+      const f=document.getElementById(c.from);
+      const t=document.getElementById(c.to);
+      if(!f||!t) return;
+      const fr=f.getBoundingClientRect();
+      const tr=t.getBoundingClientRect();
       const fx=fr.right-cRect.left+sl;
       const fy=fr.top+fr.height/2-cRect.top+st;
       const tx=tr.left-cRect.left+sl;
       const ty=tr.top+tr.height/2-cRect.top+st;
-      const dx=Math.max(40,(tx-fx)*.5);
+      const dx=Math.max(40,(tx-fx)*0.5);
       const p=document.createElementNS('http://www.w3.org/2000/svg','path');
       p.setAttribute('d',`M ${fx} ${fy} C ${fx+dx} ${fy}, ${tx-dx} ${ty}, ${tx} ${ty}`);
-      p.setAttribute('stroke','#6c8cff');p.setAttribute('stroke-width','2');p.setAttribute('fill','none');
-      p.setAttribute('marker-end','url(#arrow)');this.svg.appendChild(p);
+      p.setAttribute('stroke','#6c8cff');
+      p.setAttribute('stroke-width','2');
+      p.setAttribute('fill','none');
+      p.setAttribute('marker-end','url(#arrow)');
+      this.svg.appendChild(p);
     });
     if(!this.svg.querySelector('defs')){
       const defs=document.createElementNS('http://www.w3.org/2000/svg','defs');
-      const m=document.createElementNS('http://www.w3.org/2000/svg','marker');
-      m.setAttribute('id','arrow');m.setAttribute('viewBox','0 0 10 10');m.setAttribute('refX','9');m.setAttribute('refY','5');
-      m.setAttribute('markerWidth','6');m.setAttribute('markerHeight','6');m.setAttribute('orient','auto-start-reverse');
+      const marker=document.createElementNS('http://www.w3.org/2000/svg','marker');
+      marker.setAttribute('id','arrow');
+      marker.setAttribute('viewBox','0 0 10 10');
+      marker.setAttribute('refX','9');
+      marker.setAttribute('refY','5');
+      marker.setAttribute('markerWidth','6');
+      marker.setAttribute('markerHeight','6');
+      marker.setAttribute('orient','auto-start-reverse');
       const poly=document.createElementNS('http://www.w3.org/2000/svg','polygon');
-      poly.setAttribute('points','0 0, 10 5, 0 10');poly.setAttribute('fill','#6c8cff');
-      m.appendChild(poly);defs.appendChild(m);this.svg.insertBefore(defs,this.svg.firstChild);
+      poly.setAttribute('points','0 0, 10 5, 0 10');
+      poly.setAttribute('fill','#6c8cff');
+      marker.appendChild(poly);
+      defs.appendChild(marker);
+      this.svg.insertBefore(defs,this.svg.firstChild);
     }
   },
+  fromJSON(data){
+    if(!data||!Array.isArray(data.nodes)) return;
+    this.nodes=[];
+    this.connections=Array.isArray(data.connections)?data.connections:[];
+    this.layer.innerHTML='';
+    if(this.svg){
+      while(this.svg.firstChild) this.svg.removeChild(this.svg.firstChild);
+    }
+    data.nodes.forEach(n=>this.addNode(n));
+    this.draw();
+    this.save();
+  },
+  load(){
+    try{
+      const raw=localStorage.getItem('mini-n8n-workflow');
+      if(!raw) return;
+      this.fromJSON(JSON.parse(raw));
+    }catch(e){
+      // تالف أو فارغ، يتم تجاهله
+    }
+  },
+  save(){
+    try{
+      localStorage.setItem('mini-n8n-workflow',JSON.stringify(this.toJSON()));
+    }catch(e){}
+  },
   toJSON(){return {nodes:this.nodes,connections:this.connections};},
-  fromJSON(data){this.nodes=[];this.connections=[];this.layer.innerHTML='';while(this.svg.firstChild)this.svg.removeChild(this.svg.firstChild);(data.nodes||[]).forEach(n=>this.addNode(n));this.connections=data.connections||[];this.draw();this.save();},
-  save(){try{localStorage.setItem('mini-n8n-workflow',JSON.stringify(this.toJSON()));}catch(e){}},
-  load(){try{const d=localStorage.getItem('mini-n8n-workflow');if(d)this.fromJSON(JSON.parse(d));}catch(e){}},
-  clear(){this.nodes=[];this.connections=[];this.layer.innerHTML='';while(this.svg.firstChild)this.svg.removeChild(this.svg.firstChild);this.save();Executor.clearLog();Executor.log('🧹 تم مسح Canvas','info');}
+  clear(){
+    this.nodes=[];
+    this.connections=[];
+    this.layer.innerHTML='';
+    if(this.svg){
+      while(this.svg.firstChild) this.svg.removeChild(this.svg.firstChild);
+    }
+    this.save();
+    Executor.clearLog();
+    Executor.log('🧹 تم مسح مساحة العمل','info');
+  }
 };
 
 function renderNode(node){
   const def=NODE_TYPES[node.type];
+  if(!def) return document.createElement('div');
   const el=document.createElement('div');
-  el.className='node';el.id=node.id;el.style.left=node.x+'px';el.style.top=node.y+'px';el.dataset.type=node.type;
+  el.className='node';
+  el.id=node.id;
+  el.style.left=(node.x||0)+'px';
+  el.style.top=(node.y||0)+'px';
+  el.dataset.type=node.type;
   let ports='';
   if(def.ports.input) ports+='<div class="node-port input" data-port="input"></div>';
-  if(node.type==='condition'){ports+='<div class="node-port condition-true" data-port="true"></div><div class="node-port condition-false" data-port="false"></div>';}
-  else if(def.ports.output) ports+='<div class="node-port output" data-port="output"></div>';
-  el.innerHTML=`<div class="node-header"><span class="node-icon ${def.color}">${def.icon}</span><span class="node-title">${esc(node.data.label||def.label)}</span></div><div class="node-body">${esc(bodyText(node))}</div>${ports}`;
+  if(node.type==='condition'){
+    ports+='<div class="node-port condition-true" data-port="true" title="True"></div>';
+    ports+='<div class="node-port condition-false" data-port="false" title="False"></div>';
+  } else if(def.ports.output){
+    ports+='<div class="node-port output" data-port="output"></div>';
+  }
+  el.innerHTML=`
+    <div class="node-header">
+      <span class="node-icon ${def.color}">${def.icon}</span>
+      <span class="node-title">${esc(node.data.label||def.label)}</span>
+    </div>
+    <div class="node-body">${esc(bodyText(node))}</div>
+    ${ports}
+  `;
   return el;
 }
 
 function attachNodeEvents(el,node){
   el.addEventListener('pointerdown',(e)=>{
-    if(e.target.classList.contains('node-port')){startLink(e,node.id,e.target.dataset.port);return;}
+    if(e.target.classList.contains('node-port')){
+      startLink(e,node.id,e.target.dataset.port);
+      return;
+    }
     startDrag(e,node);
-  });
+  },{passive:false});
   el.addEventListener('click',(e)=>{
-    if(e.target.classList.contains('node-port'))return;
-    e.stopPropagation();Canvas.select(node.id);
+    if(e.target.classList.contains('node-port')) return;
+    e.stopPropagation();
+    Canvas.select(node.id);
   });
 }
 
-// Pointer-based drag & link
-let dragState=null,linkState=null;
+let dragState=null;
+let linkState=null;
+
 function startDrag(e,node){
   e.preventDefault();
   const el=document.getElementById(node.id);
-  const canvas=document.getElementById('canvas');
-  const cRect=canvas.getBoundingClientRect();
+  if(!el) return;
   const rect=el.getBoundingClientRect();
-  dragState={node,el,offsetX:e.clientX-rect.left,offsetY:e.clientY-rect.top};
-  el.setPointerCapture(e.pointerId);
+  dragState={
+    node:node,
+    el:el,
+    offsetX:e.clientX-rect.left,
+    offsetY:e.clientY-rect.top
+  };
+  try{el.setPointerCapture(e.pointerId);}catch(_){}
   el.style.zIndex=5;
 }
+
 function startLink(e,fromId,port){
-  e.preventDefault();e.stopPropagation();
-  linkState={from:fromId,port};
+  e.preventDefault();
+  e.stopPropagation();
+  linkState={from:fromId,port:port};
 }
 
 document.addEventListener('pointermove',(e)=>{
-  if(dragState){
-    const canvas=document.getElementById('canvas');
-    const rect=canvas.getBoundingClientRect();
-    const x=e.clientX-rect.left+canvas.scrollLeft-dragState.offsetX;
-    const y=e.clientY-rect.top+canvas.scrollTop-dragState.offsetY;
-    dragState.node.x=Math.max(0,x);dragState.node.y=Math.max(0,y);
-    dragState.el.style.left=dragState.node.x+'px';
-    dragState.el.style.top=dragState.node.y+'px';
-    Canvas.draw();
-  }
+  if(!dragState) return;
+  const canvas=document.getElementById('canvas');
+  if(!canvas) return;
+  const rect=canvas.getBoundingClientRect();
+  const x=e.clientX-rect.left+canvas.scrollLeft-dragState.offsetX;
+  const y=e.clientY-rect.top+canvas.scrollTop-dragState.offsetY;
+  dragState.node.x=Math.max(0,x);
+  dragState.node.y=Math.max(0,y);
+  dragState.el.style.left=dragState.node.x+'px';
+  dragState.el.style.top=dragState.node.y+'px';
+  Canvas.draw();
 });
+
 document.addEventListener('pointerup',(e)=>{
-  if(dragState){dragState.el.style.zIndex='';Canvas.save();dragState=null;}
+  if(dragState){
+    try{dragState.el.releasePointerCapture(e.pointerId);}catch(_){}
+    dragState.el.style.zIndex='';
+    Canvas.save();
+    dragState=null;
+  }
   if(linkState){
     const t=e.target;
-    if(t.classList&&t.classList.contains('node-port')&&t.classList.contains('input')){
+    if(t&&t.classList&&t.classList.contains('node-port')&&t.classList.contains('input')){
       const toEl=t.closest('.node');
       if(toEl&&toEl.id!==linkState.from){
         const exists=Canvas.connections.some(c=>c.from===linkState.from&&c.to===toEl.id);
-        if(!exists){Canvas.connections.push({from:linkState.from,to:toEl.id,fromPort:linkState.port,toPort:'input'});Canvas.draw();Canvas.save();}
+        if(!exists){
+          Canvas.connections.push({from:linkState.from,to:toEl.id,fromPort:linkState.port,toPort:'input'});
+          Canvas.draw();
+          Canvas.save();
+        }
       }
     }
     linkState=null;
   }
 });
 
+document.addEventListener('pointercancel',()=>{
+  dragState=null;
+  linkState=null;
+});
+
 const Drag={
   init(){
-    // palette tap to add
     document.querySelectorAll('.palette-item').forEach(item=>{
       item.addEventListener('click',()=>{
         const canvas=document.getElementById('canvas');
-        const x=canvas.scrollLeft+canvas.clientWidth/2-85;
-        const y=canvas.scrollTop+canvas.clientHeight/2-40;
+        const x=canvas?(canvas.scrollLeft+canvas.clientWidth/2-85):100;
+        const y=canvas?(canvas.scrollTop+canvas.clientHeight/2-40):100;
         const node=createNode(item.dataset.type,Math.max(0,x),Math.max(0,y));
         Canvas.addNode(node);
-        if(window.innerWidth<=768) document.getElementById('sidebar').classList.remove('open');
+        const sidebar=document.getElementById('sidebar');
+        if(sidebar&&window.innerWidth<=768) sidebar.classList.remove('open');
       });
     });
   }
 };
 
 const Executor={
-  log(msg,type='info'){const out=document.getElementById('log-output');const line=document.createElement('div');line.className='log-line '+type;line.textContent=msg;out.appendChild(line);out.scrollTop=out.scrollHeight;},
-  clearLog(){document.getElementById('log-output').innerHTML='';},
+  log(msg,type='info'){
+    const out=document.getElementById('log-output');
+    if(!out) return;
+    const line=document.createElement('div');
+    line.className='log-line '+type;
+    line.textContent=msg;
+    out.appendChild(line);
+    out.scrollTop=out.scrollHeight;
+  },
+  clearLog(){
+    const out=document.getElementById('log-output');
+    if(out) out.innerHTML='';
+  },
   async run(){
-    Canvas.clearStatus();this.clearLog();this.log('▶ بدء تنفيذ Workflow...','running');
+    Canvas.clearStatus();
+    this.clearLog();
+    this.log('▶ بدء تنفيذ Workflow...','running');
     const trigger=Canvas.nodes.find(n=>n.type==='trigger');
-    if(!trigger){this.log('❌ لا توجد عقدة Trigger','error');return;}
+    if(!trigger){
+      this.log('❌ لا توجد عقدة Trigger','error');
+      return;
+    }
     const ctx={data:null,vars:{}};
-    try{await this.exec(trigger.id,ctx);this.log('✅ اكتمل التنفيذ بنجاح','success');}
-    catch(err){this.log('❌ خطأ: '+err.message,'error');}
+    try{
+      await this.exec(trigger.id,ctx);
+      this.log('✅ اكتمل التنفيذ بنجاح','success');
+    }catch(err){
+      this.log('❌ خطأ: '+err.message,'error');
+    }
   },
   async exec(id,ctx){
-    const node=Canvas.getNode(id);if(!node)throw new Error('عقدة غير موجودة: '+id);
-    Canvas.setStatus(id,'running');this.log(`[${node.data.label||node.type}] تشغيل...`,'running');await this.delay(350);
-    if(node.type==='trigger'){ctx.data={startedAt:new Date().toISOString()};}
-    else if(node.type==='http'){
-      const url=node.data.url;if(!url)throw new Error('URL مفقود');
+    const node=Canvas.getNode(id);
+    if(!node) throw new Error('عقدة غير موجودة: '+id);
+    Canvas.setStatus(id,'running');
+    this.log(`[${node.data.label||node.type}] جاري التنفيذ...`,'running');
+    await this.delay(350);
+    if(node.type==='trigger'){
+      ctx.data={startedAt:new Date().toISOString()};
+    } else if(node.type==='http'){
+      const url=node.data.url;
+      if(!url) throw new Error('رابط URL مفقود في عقدة HTTP');
       try{
         const res=await fetch(url,{method:node.data.method||'GET'});
-        const text=await res.text();let parsed;try{parsed=JSON.parse(text);}catch{parsed=text;}
-        ctx.data={status:res.status,body:parsed};if(!res.ok)throw new Error('HTTP '+res.status);
-      }catch(e){throw new Error('فشل HTTP: '+e.message);}
+        const text=await res.text();
+        let parsed;
+        try{parsed=JSON.parse(text);}catch(_){parsed=text;}
+        ctx.data={status:res.status,body:parsed};
+        if(!res.ok) throw new Error('رمز استجابة HTTP: '+res.status);
+      }catch(e){
+        throw new Error('فشل طلب HTTP: '+e.message);
+      }
     } else if(node.type==='condition'){
       let result=false;
-      try{const fn=new Function('data','return '+ (node.data.condition||'false'));result=!!fn(ctx.data);}
-      catch(e){throw new Error('شرط غير صالح: '+e.message);}
-      ctx.vars.lastCondition=result;
-      const branchPort=result?'true':'false';
-      const nextConn=Canvas.connections.find(c=>c.from===id&&c.fromPort===branchPort);
-      if(!nextConn){this.log(`  → شرط ${result?'صحيح':'خطأ'}، لا يوجد مسار tiếp`,'info');Canvas.setStatus(id,'success');return;}
-      Canvas.setStatus(id,'success');await this.exec(nextConn.to,ctx);return;
-    } else if(node.type==='output'){
-      this.log('📤 النتيجة: '+JSON.stringify(ctx.data),'success');
-    }
-    Canvas.setStatus(id,'success');
-    if(node.type!=='condition'){
-      const next=Canvas.connections.find(c=>c.from===id);
-      if(next)await this.exec(next.to,ctx);
-    }
-  },
-  delay(ms){return new Promise(r=>setTimeout(r,ms));}
-};
-
-const IO={
-  exportJSON(){
-    const blob=new Blob([JSON.stringify(Canvas.toJSON(),null,2)],{type:'application/json'});
-    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='workflow.json';a.click();URL.revokeObjectURL(url);
-    Executor.log('💾 تم تصدير Workflow','success');
-  },
-  importJSON(file){
-    const r=new FileReader();
-    r.onload=e=>{try{Canvas.fromJSON(JSON.parse(e.target.result));Executor.log('📂 تم استيراد Workflow','success');}catch(err){Executor.log('❌ فشل الاستيراد: '+err.message,'error');}};
-    r.readAsText(file);
-  }
-};
-
-const SettingsPanel={
-  show(id){
-    const node=Canvas.getNode(id);if(!node)return;
-    const panel=document.getElementById('settings-panel');panel.classList.remove('hidden');panel.classList.add('open');
-    const content=document.getElementById('settings-content');
-    content.innerHTML=this.render(node);this.bind(node);
-  },
-  hide(){const p=document.getElementById('settings-panel');p.classList.add('hidden');p.classList.remove('open');},
-  render(node){
-    const t=node.type;let h=`<label>العنوان (Label)</label><input type="text" id="f-label" value="${esc(node.data.label||'')}" />`;
-    if(t==='http') h+=
+      tr
