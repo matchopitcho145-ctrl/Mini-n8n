@@ -1,0 +1,58 @@
+name: Morning Assistant
+
+on:
+  schedule:
+    - cron: "7 7 * * *"
+      timezone: "Africa/Casablanca"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send morning message
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.parse
+
+          def get(url):
+              with urllib.request.urlopen(url, timeout=20) as r:
+                  return json.load(r)
+
+          def weather():
+              d = get("https://api.open-meteo.com/v1/forecast?latitude=33.5731&longitude=-7.5898"
+                      "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+                      "&timezone=Africa%2FCasablanca&forecast_days=1")["daily"]
+              rain = d["precipitation_probability_max"][0]
+              text = (f"🌤 الطقس فكازا: من {d['temperature_2m_min'][0]} حتى {d['temperature_2m_max'][0]} درجة\n"
+                      f"احتمال الشتا: {rain}%")
+              if rain >= 50:
+                  text += "\n☔ هز معاك المظلة"
+              return text
+
+          def money():
+              r = get("https://open.er-api.com/v6/latest/USD")["rates"]
+              return f"💱 الدولار: {r['MAD']:.2f} درهم\nالأورو: {r['MAD'] / r['EUR']:.2f} درهم"
+
+          def news():
+              base = "https://hacker-news.firebaseio.com/v0/"
+              ids = get(base + "topstories.json")[:3]
+              return "📰 أخبار التقنية:\n" + "\n".join("• " + get(f"{base}item/{i}.json")["title"] for i in ids)
+
+          parts = ["صباح الخير ☀️"]
+          for name, job in [("الطقس", weather), ("العملات", money), ("الأخبار", news)]:
+              try:
+                  parts.append(job())
+              except Exception as e:
+                  print(name, e)
+                  parts.append(f"⚠️ ما قدرتش نجيب {name}")
+
+          data = urllib.parse.urlencode({"chat_id": os.environ["CHAT_ID"], "text": "\n\n".join(parts)}).encode()
+          urllib.request.urlopen(f"https://api.telegram.org/bot{os.environ['TOKEN']}/sendMessage", data, timeout=20)
+          print("sent")
+          PY
