@@ -1,0 +1,58 @@
+name: Flow 07:00
+on:
+  schedule:
+    - cron: "0 7 * * *"
+      timezone: "Africa/Casablanca"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FLOW: "eyJub2RlcyI6W3siaWQiOiJuMTc5ODE2MDM1MDMyMSIsInR5cGUiOiJ0cmlnZ2VyIiwieCI6MzAsInkiOjIwLCJkYXRhIjp7fX0seyJpZCI6Im4xNzk4MTYwMzYzMzAyIiwidHlwZSI6Imh0dHAiLCJ4IjoxNjkuNSwieSI6MTI3LCJkYXRhIjp7InVybCI6Imh0dHBzOi8vanNvbnBsYWNlaG9sZGVyLnR5cGljb2RlLmNvbS9wb3N0cy8xIiwibWV0aG9kIjoiR0VUIn19LHsiaWQiOiJuMTc5ODE2MDM3MDc3NCIsInR5cGUiOiJ0ZWxlZ3JhbSIsIngiOjE1OCwieSI6MjkzLCJkYXRhIjp7InRleHQiOiLYp9mE2LnZhtmI2KfZhjoge3tkYXRhLmJvZHkudGl0bGV9fSJ9fV0sImxpbmtzIjpbeyJmcm9tIjoibjE3OTgxNjAzNTAzMjEiLCJmcm9tUG9ydCI6Im91dCIsInRvIjoibjE3OTgxNjAzNjMzMDIifSx7ImZyb20iOiJuMTc5ODE2MDM2MzMwMiIsImZyb21Qb3J0Ijoib3V0IiwidG8iOiJuMTc5ODE2MDM3MDc3NCJ9XX0="
+        run: |
+          node - <<'JS'
+          async function engine(nodes,links,io){
+            const fill=(t,data)=>t.replace(/\{\{\s*data([\w.]*)\s*\}\}/g,(m,path)=>{
+              const v=path.split('.').filter(Boolean).reduce((o,k)=>o==null?o:o[k],data);
+              return v==null?'':typeof v==='object'?JSON.stringify(v):String(v);
+            });
+            let n=nodes.find(x=>x.type==='trigger'),data=null,steps=0;
+            if(!n)throw new Error('أضف عقدة Trigger أولاً');
+            while(n&&steps++<50){
+              let port=null;
+              io.mark(n.id,'running');
+              io.log('تشغيل '+n.type);
+              try{
+                if(n.type==='trigger')data={time:new Date().toISOString()};
+                if(n.type==='http'){
+                  const r=await fetch(n.data.url,{method:n.data.method});
+                  let body=await r.text();
+                  try{body=JSON.parse(body);}catch(e){}
+                  data={status:r.status,body};
+                }
+                if(n.type==='condition'){
+                  port=new Function('data','return !!('+n.data.condition+')')(data)?'true':'false';
+                  io.log('النتيجة: '+port);
+                }
+                if(n.type==='telegram')await io.send(fill(n.data.text||'',data));
+                if(n.type==='output')io.log('📤 '+JSON.stringify(data).slice(0,400));
+              }catch(err){io.mark(n.id,'error');throw err;}
+              io.mark(n.id,'success');
+              const c=links.find(c=>c.from===n.id&&(!port||c.fromPort===port));
+              n=c&&nodes.find(x=>x.id===c.to);
+            }
+          }
+          const {nodes,links}=JSON.parse(Buffer.from(process.env.FLOW,'base64').toString('utf8'));
+          engine(nodes,links,{
+            log:console.log,
+            mark:()=>{},
+            send:async text=>{
+              const r=await fetch('https://api.telegram.org/bot'+process.env.TOKEN+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:process.env.CHAT_ID,text})});
+              if(!r.ok)throw new Error('Telegram '+r.status);
+            }
+          }).catch(e=>{console.error(e.message);process.exit(1);});
+          JS
