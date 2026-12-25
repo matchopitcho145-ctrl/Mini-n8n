@@ -45,16 +45,25 @@ footer{height:130px;background:var(--s);border-top:1px solid var(--b);overflow:a
   <button id="clear" class="danger">مسح</button>
   <button id="export">تصدير</button>
   <button id="import">استيراد</button>
+  <input type="time" id="time" value="07:07">
+  <button id="gh">⏰ أتمتة</button>
   <input type="file" id="file" accept=".json" hidden>
   <div id="palette">
     <button data-type="trigger">⚡ Trigger</button>
     <button data-type="http">🌐 HTTP</button>
     <button data-type="condition">❓ IF</button>
+    <button data-type="telegram">✈️ Telegram</button>
     <button data-type="output">📤 Output</button>
   </div>
 </header>
 <div id="canvas"><svg id="svg"></svg><div id="layer"></div></div>
 <div id="settings"></div>
+<div id="exp" hidden style="padding:8px;background:var(--s)">
+  <textarea id="yml" readonly dir="ltr" rows="4" style="width:100%"></textarea>
+  <button id="copy">1) نسخ</button>
+  <a id="open" target="_blank" style="color:var(--a)">2) حط الكود فـ GitHub</a>
+  <button id="hide">✕</button>
+</div>
 <footer id="log"></footer>
 
 <script>
@@ -70,12 +79,13 @@ const TYPES={
   trigger:{title:'⚡ Trigger',data:{}},
   http:{title:'🌐 HTTP',data:{url:'https://jsonplaceholder.typicode.com/posts/1',method:'GET'}},
   condition:{title:'❓ IF',data:{condition:'data.status === 200'}},
+  telegram:{title:'✈️ Telegram',data:{text:'العنوان: {{data.body.title}}'}},
   output:{title:'📤 Output',data:{}}
 };
 let nodes=[],links=[],selected=null,drag=null,link=null;
 const KEY='mini-n8n-workflow';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({nodes,connections:links}));}catch(e){}};
-const info=n=>n.type==='http'?n.data.method+' '+n.data.url:n.type==='condition'?n.data.condition:n.type==='output'?'عرض النتيجة':'نقطة البداية';
+const info=n=>n.type==='http'?n.data.method+' '+n.data.url:n.type==='condition'?n.data.condition:n.type==='telegram'?n.data.text:n.type==='output'?'عرض النتيجة':'نقطة البداية';
 
 function render(){
   $('layer').innerHTML='';
@@ -115,6 +125,7 @@ function showSettings(){
   box.innerHTML='<label>العنوان</label><input data-k="label">'
     +(n.type==='http'?'<label>Method</label><select data-k="method"><option>GET</option><option>POST</option></select><label>URL</label><input data-k="url" dir="ltr">':'')
     +(n.type==='condition'?'<label>الشرط</label><textarea data-k="condition" dir="ltr"></textarea>':'')
+    +(n.type==='telegram'?'<label>الرسالة (تقدر تستعمل {{data.body.title}})</label><textarea data-k="text" rows="3"></textarea>':'')
     +'<button class="danger" id="del">حذف العقدة</button> <button id="close">إغلاق</button>';
   box.querySelectorAll('[data-k]').forEach(f=>{
     f.value=n.data[f.dataset.k]||'';
@@ -164,38 +175,97 @@ document.addEventListener('pointerup',e=>{
 });
 document.addEventListener('pointercancel',()=>{drag=null;link=null;});
 
-async function run(){
-  $('log').innerHTML='';
-  document.querySelectorAll('.node').forEach(e=>e.classList.remove('running','success','error'));
+async function engine(nodes,links,io){
+  const fill=(t,data)=>t.replace(/\{\{\s*data([\w.]*)\s*\}\}/g,(m,path)=>{
+    const v=path.split('.').filter(Boolean).reduce((o,k)=>o==null?o:o[k],data);
+    return v==null?'':typeof v==='object'?JSON.stringify(v):String(v);
+  });
   let n=nodes.find(x=>x.type==='trigger'),data=null,steps=0;
-  if(!n)return log('❌ أضف عقدة Trigger أولاً','var(--no)');
+  if(!n)throw new Error('أضف عقدة Trigger أولاً');
   while(n&&steps++<50){
-    const el=$(n.id);
     let port=null;
-    el.classList.add('running');
-    log('تشغيل '+TYPES[n.type].title,'var(--w)');
+    io.mark(n.id,'running');
+    io.log('تشغيل '+n.type);
     try{
       if(n.type==='trigger')data={time:new Date().toISOString()};
       if(n.type==='http'){
         const r=await fetch(n.data.url,{method:n.data.method});
-        data={status:r.status,body:(await r.text()).slice(0,200)};
+        let body=await r.text();
+        try{body=JSON.parse(body);}catch(e){}
+        data={status:r.status,body};
       }
       if(n.type==='condition'){
         port=new Function('data','return !!('+n.data.condition+')')(data)?'true':'false';
-        log('النتيجة: '+port);
+        io.log('النتيجة: '+port);
       }
-      if(n.type==='output')log('📤 '+JSON.stringify(data),'var(--ok)');
-    }catch(err){
-      el.classList.replace('running','error');
-      return log('❌ '+err.message,'var(--no)');
-    }
-    el.classList.replace('running','success');
+      if(n.type==='telegram')await io.send(fill(n.data.text||'',data));
+      if(n.type==='output')io.log('📤 '+JSON.stringify(data).slice(0,400));
+    }catch(err){io.mark(n.id,'error');throw err;}
+    io.mark(n.id,'success');
     const c=links.find(c=>c.from===n.id&&(!port||c.fromPort===port));
     n=c&&nodes.find(x=>x.id===c.to);
   }
-  log('✅ انتهى التنفيذ','var(--ok)');
 }
-
+async function run(){
+  $('log').innerHTML='';
+  document.querySelectorAll('.node').forEach(e=>e.classList.remove('running','success','error'));
+  try{
+    await engine(nodes,links,{
+      log:m=>log(m),
+      send:async t=>log('✈️ تجربة (ما غادي تتصيفط غير من GitHub): '+t,'var(--w)'),
+      mark:(id,state)=>{const e=$(id);e.classList.remove('running');e.classList.add(state);}
+    });
+    log('✅ انتهى التنفيذ','var(--ok)');
+  }catch(err){log('❌ '+err.message,'var(--no)');}
+}
+function buildYml(time){
+  const [h,m]=time.split(':').map(Number);
+  const flow=btoa(unescape(encodeURIComponent(JSON.stringify({nodes,links}))));
+  const js=engine.toString()+`
+const {nodes,links}=JSON.parse(Buffer.from(process.env.FLOW,'base64').toString('utf8'));
+engine(nodes,links,{
+  log:console.log,
+  mark:()=>{},
+  send:async text=>{
+    const r=await fetch('https://api.telegram.org/bot'+process.env.TOKEN+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:process.env.CHAT_ID,text})});
+    if(!r.ok)throw new Error('Telegram '+r.status);
+  }
+}).catch(e=>{console.error(e.message);process.exit(1);});`;
+  return [
+    'name: Flow '+time,
+    'on:',
+    '  schedule:',
+    '    - cron: "'+m+' '+h+' * * *"',
+    '      timezone: "Africa/Casablanca"',
+    '  workflow_dispatch:',
+    'permissions: {}',
+    'jobs:',
+    '  run:',
+    '    runs-on: ubuntu-latest',
+    '    steps:',
+    '      - env:',
+    '          TOKEN: $'+'{{ secrets.TELEGRAM_TOKEN }}',
+    '          CHAT_ID: $'+'{{ secrets.TELEGRAM_CHAT_ID }}',
+    '          FLOW: "'+flow+'"',
+    '        run: |',
+    "          node - <<'JS'",
+    ...js.split('\n').map(l=>'          '+l),
+    '          JS',''
+  ].join('\n');
+}
+$('gh').onclick=()=>{
+  if(!nodes.some(n=>n.type==='trigger'))return log('❌ أضف عقدة Trigger أولاً','var(--no)');
+  const time=$('time').value||'07:07';
+  $('yml').value=buildYml(time);
+  $('open').href='https://github.com/matchopitcho145-ctrl/Mini-n8n/new/main?filename=.github/workflows/flow-'+Date.now()+'.yml';
+  $('exp').hidden=false;
+};
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('yml').value);log('✅ تنسخ','var(--ok)');}
+  catch(e){$('yml').select();log('انسخ يدوياً','var(--w)');}
+};
+$('hide').onclick=()=>$('exp').hidden=true;
+$('run').onclick=run;
 $('toggle').onclick=()=>$('palette').classList.toggle('open');
 document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{
   const type=b.dataset.type,i=nodes.length;
@@ -203,7 +273,6 @@ document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{
   $('palette').classList.remove('open');
   save();render();
 });
-$('run').onclick=run;
 $('clear').onclick=()=>{nodes=[];links=[];selected=null;save();render();showSettings();$('log').innerHTML='';};
 $('export').onclick=()=>{
   const a=document.createElement('a');
